@@ -17,7 +17,8 @@ const section = (re) => sections().find((s) => re.test(s.split('\n')[0]));
 
 test('القائمة في جدول الوثائق في CLAUDE.md وفهرس docs/README.md، وتحيل إليها المواضع التي حملت الخطوات', () => {
   assert.ok(existsSync(path.join(ROOT, DOC)), DOC);
-  assert.match(read('CLAUDE.md'), /^\| \[`docs\/release-day\.md`\]\(docs\/release-day\.md\) \| .+ \|$/m);
+  // CLAUDE.md محلي غير متتبَّع بسياسة Git (7 ديسمبر 2026): يُفحص جدوله إن وُجد.
+  if (existsSync(path.join(ROOT, 'CLAUDE.md'))) assert.match(read('CLAUDE.md'), /^\| \[`docs\/release-day\.md`\]\(docs\/release-day\.md\) \| .+ \|$/m);
   assert.match(read('docs/README.md'), /^\| \[`release-day\.md`\]\(release-day\.md\) \| .+ \|$/m);
   assert.match(read('docs/site/README.md'), /\[`docs\/release-day\.md`\]\(\.\.\/release-day\.md\)/);
   assert.match(read('docs/site/privacy.md'), /^> \*\*2\.3\.0 \(.+`docs\/release-day\.md`/m);

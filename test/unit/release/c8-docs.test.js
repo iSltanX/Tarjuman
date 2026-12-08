@@ -4,6 +4,7 @@
 // - U103: لا يستورد اختبار وحدة ملفًا تحت test/live أو test/e2e/live (استيرادها قد يفتح متصفحًا).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,6 +12,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const read = (rel) => readFile(path.join(ROOT, rel), 'utf8');
 const { version } = JSON.parse(await read('src/manifest.json'));
+// تعليمات الوكلاء (AGENTS.md وCLAUDE.md وGEMINI.md) محلية لا متتبَّعة بسياسة Git (7 ديسمبر 2026): تُفحص إن وُجدت.
+const present = (rel) => existsSync(path.join(ROOT, rel));
 async function walk(dir) {
   const out = [];
   for (const e of await readdir(path.join(ROOT, dir), { withFileTypes: true })) {
@@ -21,7 +24,8 @@ async function walk(dir) {
   return out;
 }
 
-test('U64: AGENTS.md لا يذكر حزمة برقم غير رقم البيان، ويذكر المتصفحات الأربعة والاستثناءين في PRIVACY.md وحزم المتاجر', async () => {
+// U64 يفحص AGENTS.md، وهو محلي غير متتبَّع: يُسجَّل حيث وُجد وحده، فلا يُعدّ متخطّى في الاستنساخ النظيف ولا في CI.
+if (present('AGENTS.md')) test('U64: AGENTS.md لا يذكر حزمة برقم غير رقم البيان، ويذكر المتصفحات الأربعة والاستثناءين في PRIVACY.md وحزم المتاجر', async () => {
   const agents = await read('AGENTS.md');
   const stale = [...agents.matchAll(/release\/tarjuman-(\d+\.\d+\.\d+)/g)].map((m) => m[1]).filter((v) => v !== version);
   assert.deepEqual(stale, [], `حزم بأرقام غير ${version}`);
@@ -32,7 +36,7 @@ test('U64: AGENTS.md لا يذكر حزمة برقم غير رقم البيان�
   assert.doesNotMatch(agents, /\*\*الخصوصية والأمان:\*\* لا اتصال خارجي،/, 'لا «لا اتصال خارجي» مطلقًا');
   // أمر التدقيق في AGENTS.md يشتق المجلد من البيان.
   assert.match(agents, /release\/tarjuman-\$\(command node -p "require\('\.\/src\/manifest\.json'\)\.version"\)/);
-  assert.match(await read('GEMINI.md'), /^@\.\/AGENTS\.md$/m);
+  if (present('GEMINI.md')) assert.match(await read('GEMINI.md'), /^@\.\/AGENTS\.md$/m);
 });
 
 /** رأس السكربت (أسطره الأولى) يسمه مستبدَلًا أو تاريخيًا. */
@@ -45,7 +49,7 @@ test('U67: وثائق الصيانة والتشغيل لا توصي بسكربت
   // الحارس يتعرّف رأس السكربت المستبدَل (حُذفت السكربتات المستبدَلة نفسها في تنظيف المستودع).
   assert.ok(RETIRED.test('// مستبدَل (سبب): بديله سكربت آخر') && RETIRED.test('// تاريخي: واجهة قديمة') && !RETIRED.test('// اختبار حي دائم'));
   const problems = [];
-  for (const doc of ['docs/maintenance.md', 'docs/development.md', 'AGENTS.md', 'CLAUDE.md', 'test/e2e/README.md', 'test/live/harness/README.md']) {
+  for (const doc of ['docs/maintenance.md', 'docs/development.md', 'AGENTS.md', 'CLAUDE.md', 'test/e2e/README.md', 'test/live/harness/README.md'].filter(present)) {
     (await read(doc)).split('\n').forEach((line, i) => {
       for (const f of retired) {
         // بالمسار، أو بالاسم وحده إن لم يشاركه سكربت آخر (فـv2.mjs لا يُنسب إلى غير صاحبه).
